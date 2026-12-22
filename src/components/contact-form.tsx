@@ -17,8 +17,6 @@ type FormNotice =
 
 const SILENTFORMS_URL = "https://silentforms.com/api/submit";
 
-// SilentForms public submission key.
-// This is intended for frontend submissions, not dashboard/API access.
 const SILENTFORMS_ACCESS_KEY = "2a11a5e14be9a930cc398d8e15aa1bd55042ac8f82cb550b8d9a41f1a180f51f";
 
 export function ContactForm() {
@@ -31,32 +29,31 @@ export function ContactForm() {
     if (isSubmitting) return;
 
     const form = event.currentTarget;
-    const formData = new FormData(form);
 
     const enquiry = {
-      name: String(formData.get("name") ?? "").trim(),
-      email: String(formData.get("email") ?? "").trim(),
-      company: String(formData.get("company") ?? "").trim(),
-      message: String(formData.get("message") ?? "").trim(),
+      name: String(form.elements.namedItem("name")?.value ?? "").trim(),
+      email: String(form.elements.namedItem("email")?.value ?? "").trim(),
+      company: String(form.elements.namedItem("company")?.value ?? "").trim(),
+      message: String(form.elements.namedItem("message")?.value ?? "").trim(),
     };
 
-    const result = validateEnquiry(enquiry);
+    const validation = validateEnquiry(enquiry);
 
-    if (!result.valid) {
+    if (!validation.valid) {
       setNotice({
         kind: "error",
-        field: result.field,
-        message: result.message,
+        field: validation.field,
+        message: validation.message,
       });
-
       return;
     }
 
-    // Update the submitted values with trimmed input.
-    formData.set("name", enquiry.name);
-    formData.set("email", enquiry.email);
-    formData.set("company", enquiry.company);
-    formData.set("message", enquiry.message);
+    const payload = {
+      ...enquiry,
+      accessKey: SILENTFORMS_ACCESS_KEY,
+      subject: "Website enquiry — Fazero International",
+      sf_extra: String(form.elements.namedItem("sf_extra")?.value ?? ""),
+    };
 
     setIsSubmitting(true);
     setNotice(null);
@@ -64,11 +61,17 @@ export function ContactForm() {
     try {
       const response = await fetch(SILENTFORMS_URL, {
         method: "POST",
-        body: formData,
+        headers: {
+          "Content-Type": "application/json",
+          Accept: "application/json",
+        },
+        body: JSON.stringify(payload),
       });
 
-      if (!response.ok) {
-        throw new Error(`Submission failed with status ${response.status}`);
+      const result = await response.json();
+
+      if (!response.ok || result.status !== "success") {
+        throw new Error(result.message || "Your enquiry could not be submitted.");
       }
 
       form.reset();
@@ -84,7 +87,10 @@ export function ContactForm() {
       setNotice({
         kind: "error",
         field: "message",
-        message: "Unable to submit your enquiry right now. Please try again later.",
+        message:
+          error instanceof Error
+            ? error.message
+            : "Unable to submit your enquiry. Please try again.",
       });
     } finally {
       setIsSubmitting(false);
@@ -96,13 +102,10 @@ export function ContactForm() {
 
   return (
     <form className="contact-form" onSubmit={handleSubmit}>
-      {/* SilentForms public submission key */}
       <input type="hidden" name="accessKey" value={SILENTFORMS_ACCESS_KEY} />
 
-      {/* Email subject */}
       <input type="hidden" name="subject" value="Website enquiry — Fazero International" />
 
-      {/* Name */}
       <div className="form-field">
         <label htmlFor="contact-name">
           Your name <span aria-hidden="true">*</span>
@@ -127,7 +130,6 @@ export function ContactForm() {
         )}
       </div>
 
-      {/* Work email */}
       <div className="form-field">
         <label htmlFor="contact-email">
           Work email <span aria-hidden="true">*</span>
@@ -152,7 +154,6 @@ export function ContactForm() {
         )}
       </div>
 
-      {/* Company - optional */}
       <div className="form-field">
         <label htmlFor="contact-company">
           Company <span className="optional-label">Optional</span>
@@ -168,7 +169,6 @@ export function ContactForm() {
         />
       </div>
 
-      {/* Message */}
       <div className="form-field">
         <label htmlFor="contact-message">
           How can we help? <span aria-hidden="true">*</span>
@@ -193,7 +193,6 @@ export function ContactForm() {
         )}
       </div>
 
-      {/* SilentForms spam honeypot */}
       <div className="contact-form-honeypot" aria-hidden="true">
         <label htmlFor="contact-spam-field">Leave this field empty</label>
 
@@ -206,13 +205,11 @@ export function ContactForm() {
         />
       </div>
 
-      {/* Submission button */}
       <button className="button button-accent form-submit" type="submit" disabled={isSubmitting}>
         {isSubmitting ? "Submitting..." : "Send enquiry"}
         <ArrowUpRight aria-hidden="true" size={17} />
       </button>
 
-      {/* Accessible submission status */}
       <div aria-live="polite" aria-atomic="true">
         {notice?.kind === "success" && (
           <p className="form-notice form-notice-success">{notice.message}</p>
