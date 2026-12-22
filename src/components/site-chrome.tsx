@@ -7,11 +7,16 @@ function BrandLogo() {
     <Link to="/" className="brand-link" aria-label="Fazero International home">
       <span className="brand-symbol" aria-hidden="true">
         <svg viewBox="0 0 40 40" role="presentation">
-          <path d="M7 6.5h11.8v11.8H7zM21.2 6.5H33v11.8H21.2zM7 20.7h11.8v11.8H7z" fill="currentColor" />
+          <path
+            d="M7 6.5h11.8v11.8H7zM21.2 6.5H33v11.8H21.2zM7 20.7h11.8v11.8H7z"
+            fill="currentColor"
+          />
           <path d="M21.2 20.7H33v11.8H21.2z" fill="var(--brand-lime)" />
         </svg>
       </span>
-      <span className="brand-wordmark">fazero<span>international</span></span>
+      <span className="brand-wordmark">
+        fazero<span>international</span>
+      </span>
     </Link>
   );
 }
@@ -27,11 +32,23 @@ export function SiteHeader() {
     <header className="site-header">
       <div className="container header-inner">
         <BrandLogo />
-        <nav id="primary-navigation" className={`main-nav${menuOpen ? " is-open" : ""}`} aria-label="Main navigation">
-          <Link to="/" onClick={closeMenu}>Home</Link>
-          <Link to="/services" onClick={closeMenu}>Services</Link>
-          <Link to="/about" onClick={closeMenu}>About us</Link>
-          <Link to="/" hash="contact" className="mobile-nav-cta" onClick={closeMenu}>Let’s talk <ArrowUpRight size={15} /></Link>
+        <nav
+          id="primary-navigation"
+          className={`main-nav${menuOpen ? " is-open" : ""}`}
+          aria-label="Main navigation"
+        >
+          <Link to="/" onClick={closeMenu}>
+            Home
+          </Link>
+          <Link to="/services" onClick={closeMenu}>
+            Services
+          </Link>
+          <Link to="/about" onClick={closeMenu}>
+            About us
+          </Link>
+          <Link to="/" hash="contact" className="mobile-nav-cta" onClick={closeMenu}>
+            Let’s talk <ArrowUpRight size={15} />
+          </Link>
         </nav>
         <div className="header-actions">
           <Link to="/" hash="contact" className="button button-dark button-small">
@@ -65,11 +82,15 @@ export function SiteFooter() {
           <p className="footer-label">EXPLORE</p>
           <Link to="/services">Services</Link>
           <Link to="/about">About us</Link>
-          <Link to="/" hash="contact">Get in touch</Link>
+          <Link to="/" hash="contact">
+            Get in touch
+          </Link>
         </div>
         <div className="footer-link-column footer-contact-column">
           <p className="footer-label">SAY HELLO</p>
-          <a href="mailto:fazerointernational@gmail.com">fazerointernational@gmail.com <ArrowUpRight size={14} /></a>
+          <a href="mailto:fazerointernational@gmail.com">
+            fazerointernational@gmail.com <ArrowUpRight size={14} />
+          </a>
           <span>Chennai · Trichy</span>
         </div>
       </div>

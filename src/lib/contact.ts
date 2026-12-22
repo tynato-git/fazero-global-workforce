@@ -5,39 +5,84 @@ export type EnquiryFields = {
   message: string;
 };
 
-export type EnquiryValidation =
+type ValidationResult =
   | { valid: true }
-  | { valid: false; field: "name" | "email" | "message"; message: string };
+  | {
+      valid: false;
+      field: "name" | "email" | "message";
+      message: string;
+    };
 
-export function validateEnquiry(fields: EnquiryFields): EnquiryValidation {
-  if (!fields.name.trim()) {
-    return { valid: false, field: "name", message: "Please enter your name." };
+export function validateEnquiry(enquiry: EnquiryFields): ValidationResult {
+  const name = enquiry.name.trim();
+  const email = enquiry.email.trim();
+  const message = enquiry.message.trim();
+
+  if (!name) {
+    return {
+      valid: false,
+      field: "name",
+      message: "Please enter your name.",
+    };
   }
 
-  const email = fields.email.trim();
-  if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-    return { valid: false, field: "email", message: "Please enter a valid email address." };
+  if (name.length > 100) {
+    return {
+      valid: false,
+      field: "name",
+      message: "Your name must be under 100 characters.",
+    };
   }
 
-  if (!fields.message.trim()) {
-    return { valid: false, field: "message", message: "Please tell us how we can help." };
+  if (!email) {
+    return {
+      valid: false,
+      field: "email",
+      message: "Please enter your email address.",
+    };
+  }
+
+  if (email.length > 254) {
+    return {
+      valid: false,
+      field: "email",
+      message: "Please enter a valid email address.",
+    };
+  }
+
+  const emailPattern = /^[a-zA-Z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-zA-Z0-9-]+(?:\.[a-zA-Z0-9-]+)+$/;
+
+  if (!emailPattern.test(email)) {
+    return {
+      valid: false,
+      field: "email",
+      message: "Please enter a valid email address.",
+    };
+  }
+
+  if (!message) {
+    return {
+      valid: false,
+      field: "message",
+      message: "Please enter your enquiry.",
+    };
+  }
+
+  if (message.length < 10) {
+    return {
+      valid: false,
+      field: "message",
+      message: "Please provide at least 10 characters.",
+    };
+  }
+
+  if (message.length > 5000) {
+    return {
+      valid: false,
+      field: "message",
+      message: "Your message must be under 5000 characters.",
+    };
   }
 
   return { valid: true };
-}
-
-export function buildEnquiryMailto(fields: EnquiryFields): string {
-  const body = [
-    `Name: ${fields.name.trim()}`,
-    `Email: ${fields.email.trim()}`,
-    `Company: ${fields.company?.trim() || "Not provided"}`,
-    "",
-    fields.message.trim(),
-  ].join("\n");
-  const query = new URLSearchParams({
-    subject: "Website enquiry — Fazero International",
-    body,
-  });
-
-  return `mailto:fazerointernational@gmail.com?${query.toString()}`;
 }

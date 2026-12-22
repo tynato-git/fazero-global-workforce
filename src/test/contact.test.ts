@@ -4,7 +4,9 @@ import { buildEnquiryMailto, validateEnquiry } from "../lib/contact";
 
 describe("enquiry form", () => {
   it("requires a name", () => {
-    expect(validateEnquiry({ name: "  ", email: "hello@example.com", message: "Let's talk" })).toEqual({
+    expect(
+      validateEnquiry({ name: "  ", email: "hello@example.com", message: "Let's talk" }),
+    ).toEqual({
       valid: false,
       field: "name",
       message: "Please enter your name.",
