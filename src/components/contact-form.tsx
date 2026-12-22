@@ -3,22 +3,33 @@ import { useState, type FormEvent } from "react";
 
 import { validateEnquiry } from "../lib/contact";
 
-type FormNotice = {
-  field: "name" | "email" | "message";
-  message: string;
-} | null;
+type FormNotice =
+  | {
+      kind: "error";
+      field: "name" | "email" | "message";
+      message: string;
+    }
+  | {
+      kind: "success";
+      message: string;
+    }
+  | null;
 
 const SILENTFORMS_URL = "https://silentforms.com/api/submit";
 
 // SilentForms public submission key.
-// This key is intended for frontend form submissions, not dashboard/API access.
+// This is intended for frontend submissions, not dashboard/API access.
 const SILENTFORMS_ACCESS_KEY = "2a11a5e14be9a930cc398d8e15aa1bd55042ac8f82cb550b8d9a41f1a180f51f";
 
 export function ContactForm() {
   const [notice, setNotice] = useState<FormNotice>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+
+    if (isSubmitting) return;
+
     const form = event.currentTarget;
     const formData = new FormData(form);
 
@@ -32,10 +43,8 @@ export function ContactForm() {
     const result = validateEnquiry(enquiry);
 
     if (!result.valid) {
-      event.preventDefault();
-
-      setIsSubmitting(false);
       setNotice({
+        kind: "error",
         field: result.field,
         message: result.message,
       });
@@ -43,16 +52,50 @@ export function ContactForm() {
       return;
     }
 
-    // Allow the browser to submit the form normally to SilentForms.
-    // Do not preventDefault() for valid submissions.
-    setNotice(null);
+    // Update the submitted values with trimmed input.
+    formData.set("name", enquiry.name);
+    formData.set("email", enquiry.email);
+    formData.set("company", enquiry.company);
+    formData.set("message", enquiry.message);
+
     setIsSubmitting(true);
+    setNotice(null);
+
+    try {
+      const response = await fetch(SILENTFORMS_URL, {
+        method: "POST",
+        body: formData,
+      });
+
+      if (!response.ok) {
+        throw new Error(`Submission failed with status ${response.status}`);
+      }
+
+      form.reset();
+
+      setNotice({
+        kind: "success",
+        message:
+          "Thank you! Your enquiry has been submitted successfully. Our team will contact you soon.",
+      });
+    } catch (error) {
+      console.error("SilentForms submission error:", error);
+
+      setNotice({
+        kind: "error",
+        field: "message",
+        message: "Unable to submit your enquiry right now. Please try again later.",
+      });
+    } finally {
+      setIsSubmitting(false);
+    }
   }
 
-  const fieldHasError = (field: "name" | "email" | "message"): boolean => notice?.field === field;
+  const fieldHasError = (field: "name" | "email" | "message") =>
+    notice?.kind === "error" && notice.field === field;
 
   return (
-    <form className="contact-form" action={SILENTFORMS_URL} method="POST" onSubmit={handleSubmit}>
+    <form className="contact-form" onSubmit={handleSubmit}>
       {/* SilentForms public submission key */}
       <input type="hidden" name="accessKey" value={SILENTFORMS_ACCESS_KEY} />
 
@@ -79,7 +122,7 @@ export function ContactForm() {
 
         {fieldHasError("name") && (
           <p id="contact-name-error" className="form-notice form-notice-error">
-            {notice.message}
+            {notice?.kind === "error" ? notice.message : ""}
           </p>
         )}
       </div>
@@ -104,7 +147,7 @@ export function ContactForm() {
 
         {fieldHasError("email") && (
           <p id="contact-email-error" className="form-notice form-notice-error">
-            {notice.message}
+            {notice?.kind === "error" ? notice.message : ""}
           </p>
         )}
       </div>
@@ -145,7 +188,7 @@ export function ContactForm() {
 
         {fieldHasError("message") && (
           <p id="contact-message-error" className="form-notice form-notice-error">
-            {notice.message}
+            {notice?.kind === "error" ? notice.message : ""}
           </p>
         )}
       </div>
@@ -168,6 +211,17 @@ export function ContactForm() {
         {isSubmitting ? "Submitting..." : "Send enquiry"}
         <ArrowUpRight aria-hidden="true" size={17} />
       </button>
+
+      {/* Accessible submission status */}
+      <div aria-live="polite" aria-atomic="true">
+        {notice?.kind === "success" && (
+          <p className="form-notice form-notice-success">{notice.message}</p>
+        )}
+
+        {notice?.kind === "error" && notice.field === "message" && (
+          <p className="form-notice form-notice-error">{notice.message}</p>
+        )}
+      </div>
 
       <p className="form-disclaimer">
         Your enquiry will be securely submitted to Fazero International through our form processing
